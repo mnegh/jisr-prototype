@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Jisr Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans+Arabic:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: white top bar, a dark green band, a strip of live figures, then a request list beside one working panel.
+   To re-skin, change only the colour tokens in the three blocks below. */
+:root{
+  --bg:#f8faf9; --surface:#ffffff; --sunk:#f1f5f3; --ink:#161616; --muted:#5d6964; --line:#dde3e0;
+  --accent:#1b8354; --on-accent:#ffffff; --sun:#0c4a31; --sun-soft:#e6f3ec; --ok:#1b8354; --bad:#b3372f;
+  --hero-a:#030b08; --hero-b:#0f6f4c; --hero-ink:#ffffff; --hero-muted:#c9d8d1;
+  --display:"IBM Plex Sans","IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  --body:"IBM Plex Sans","IBM Plex Sans Arabic","Segoe UI",Tahoma,Arial,sans-serif;
+  --mono:"IBM Plex Mono","IBM Plex Sans Arabic",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#07120d; --surface:#0e1e17; --sunk:#152a20; --ink:#e8f1ec; --muted:#93a89d; --line:#24382e;
+    --accent:#3fb37c; --on-accent:#06130d; --sun:#8fd9b3; --sun-soft:#143525; --ok:#3fb37c; --bad:#f08a80;
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#07120d; --surface:#0e1e17; --sunk:#152a20; --ink:#e8f1ec; --muted:#93a89d; --line:#24382e;
+  --accent:#3fb37c; --on-accent:#06130d; --sun:#8fd9b3; --sun-soft:#143525; --ok:#3fb37c; --bad:#f08a80;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+:root[lang="ar"] body{font-size:16px;line-height:1.7}
+:root[lang="ar"] *{letter-spacing:0 !important}
+h1,h2,h3{font-family:var(--display);font-weight:600;margin:0;text-wrap:balance;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+
+.top{background:var(--surface);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-top:14px;padding-bottom:14px}
+.mark{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:22px;font-weight:600}
+.mark svg{flex:none}
+[dir="rtl"] .mark svg{transform:scaleX(-1)}
+.tag{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--sun);background:var(--sun-soft);padding:3px 8px;border-radius:3px}
+:root[lang="ar"] .tag{font-size:12px}
+.spacer{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{border:0;background:transparent;padding:7px 14px;cursor:pointer;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.rolelabel{font-size:13px;color:var(--muted)}
+.lang{border:1px solid var(--line);background:transparent;border-radius:6px;padding:7px 14px;cursor:pointer;font-weight:500}
+.lang:hover{border-color:var(--accent)}
+
+.hero{background:linear-gradient(180deg,var(--hero-a),var(--hero-b));color:var(--hero-ink)}
+.hero .wrap{padding-top:34px;padding-bottom:38px;display:flex;flex-direction:column;gap:8px}
+.hero p{margin:0;color:var(--hero-muted);font-size:17px}
+.hero h1{font-size:34px;line-height:1.25;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:12px 0 20px}
+.stat{background:var(--surface);padding:14px 16px}
+.stat b{display:block;font-family:var(--mono);font-weight:500;font-size:24px;font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.tabs button{display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:10px 18px;cursor:pointer;font-weight:600;color:var(--muted)}
+.tabs button:hover{border-color:var(--accent)}
+.tabs button[aria-pressed="true"]{background:var(--sun);border-color:var(--sun);color:var(--surface)}
+.tabs b{font-family:var(--mono);font-weight:500;font-size:13px;opacity:.85}
+.note{border:1px dashed var(--line);border-radius:6px;padding:10px 14px;color:var(--muted);font-size:14px}
+.steps.three{grid-template-columns:repeat(3,1fr)}
+.main{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:20px;align-items:start;padding-bottom:48px}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tools input,.tools select{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.tools input{flex:1 1 140px}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{text-align:start;background:var(--surface);border:1px solid var(--line);border-inline-start:4px solid var(--line);border-radius:6px;padding:12px 14px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.card:hover{border-color:var(--accent)}
+.card[aria-current="true"]{border-color:var(--accent);border-inline-start-color:var(--sun);background:var(--sunk)}
+.card h3{font-size:17px;line-height:1.3}
+.meta{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--muted)}
+.id{font-family:var(--mono);font-size:12px;color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between}
+.pill{font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.s0{color:var(--accent)} .s1{color:var(--ink)} .s2{color:var(--muted)} .s3{color:var(--on-accent);background:var(--ok);border-color:var(--ok)}
+.empty{color:var(--muted);padding:20px;text-align:center;border:1px dashed var(--line);border-radius:6px}
+
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:24px;display:flex;flex-direction:column;gap:22px;min-width:0}
+.panel h2{font-size:28px;line-height:1.2}
+.panel h3{font-size:17px;border-inline-start:4px solid var(--accent);padding-inline-start:10px;margin-bottom:10px;line-height:1.3}
+.panel p{margin:0;max-width:68ch}
+.sub{color:var(--muted);margin-top:6px !important}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;list-style:none;margin:0;padding:0}
+.steps li{border-top:4px solid var(--line);padding-top:8px;font-size:13px;color:var(--muted)}
+.steps li.done{border-color:var(--accent);color:var(--ink)}
+.steps li.now{border-color:var(--ink);color:var(--ink);font-weight:600}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.fact{background:var(--sunk);border-radius:6px;padding:10px 12px}
+.fact span{display:block;font-size:12px;color:var(--muted)}
+.fact b{font-family:var(--mono);font-weight:500;font-variant-numeric:tabular-nums}
+.fact b.txt{font-family:var(--body);font-weight:600}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:460px}
+th,td{text-align:start;padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+td.num{font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+[dir="rtl"] td.num{direction:ltr;text-align:right}
+.terms{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px}
+.prop{border:1px solid var(--line);border-radius:6px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.prop.mine{border-color:var(--sun)}
+.props{display:flex;flex-direction:column;gap:8px}
+.action{background:var(--sun-soft);border-radius:6px;padding:14px 16px;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.action.done{background:var(--sunk)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);border-radius:6px;padding:8px 16px;font-weight:600;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.warn{background:transparent;border-color:var(--bad);color:var(--bad)}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.log time{font-family:var(--mono);font-size:12px;color:var(--muted);margin-inline-end:10px}
+
+form{display:flex;flex-direction:column;gap:16px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+label{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:500;color:var(--muted)}
+label input,label select,label textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:9px 10px;color:var(--ink);font-weight:400;font-size:15px;min-width:0;width:100%}
+textarea{resize:vertical;min-height:76px}
+.specrow{display:grid;grid-template-columns:1.2fr 1fr 1.2fr;gap:8px;margin-bottom:8px}
+.specrow input{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-width:0}
+.check{flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:400;font-size:15px}
+.check input{width:auto}
+.foot{color:var(--muted);font-size:13px;padding-bottom:40px;max-width:80ch}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:6px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;max-width:calc(100% - 32px)}
+.toast.on{opacity:1}
+@media (prefers-reduced-motion: reduce){.toast{transition:none}}
+@media (max-width:900px){
+  .hero h1{font-size:26px}
+  .main{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .panel{padding:18px}
+  .specrow{grid-template-columns:1fr}
+  .steps{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="mark">
+      <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="1" y="1" width="28" height="28" rx="5" fill="var(--accent)"/><circle cx="10" cy="15" r="4" fill="var(--sun-soft)"/><path d="M14 15h11M21 11l4 4-4 4" stroke="var(--sun-soft)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span id="brand"></span>
+    </div>
+    <span class="tag" id="tag"></span>
+    <span class="spacer"></span>
+    <span class="rolelabel" id="roleLabel"></span>
+    <div class="seg" role="group" aria-labelledby="roleLabel">
+      <button type="button" id="roleReq" data-act="role" data-role="requester"></button>
+      <button type="button" id="roleRes" data-act="role" data-role="research"></button>
+    </div>
+    <button type="button" class="lang" id="langBtn" data-act="lang"></button>
+  </div>
+</header>
+<section class="hero"><div class="wrap"><p id="heroSub"></p><h1 id="heroTitle"></h1></div></section>
+
+<div class="wrap">
+  <div class="tabs" id="tabs" role="group"></div>
+  <section class="stats" id="stats"></section>
+  <div class="main">
+    <aside>
+      <div class="tools">
+        <input id="q" type="search">
+        <select id="fStatus"></select>
+      </div>
+      <div class="list" id="list"></div>
+    </aside>
+    <section class="panel" id="panel" aria-live="polite"></section>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+const b = (en, ar) => ({en, ar});
+const T = {
+ en:{
+  brand:"Jisr", tag:"Concept prototype · sample data", viewing:"Viewing as", manufacturer:"Manufacturer", research:"Research group",
+  langBtn:"العربية", search:"Search requests", filter:"Filter by stage", allStages:"All stages",
+  stages:["Open for proposals","In development","Sample under test","Accepted"],
+  stats:["Requests open for proposals","Funding and rewards on offer","Proposals from research groups","Samples accepted by requesters"],
+  newPost:"Post a new request", empty:"No requests match. Clear the search or stage filter.", due:"Due {d}",
+  steps:["Request posted","Group selected","Sample delivered","Sample accepted"],
+  anonNote:"identity shared with the selected group only", posted:"posted {d}",
+  deadline:"Deadline", daysLeft:"{n} days left", pastDue:"Past due", funding:"Development funding", milestones:"Paid in milestones",
+  reward:"Reward on acceptance", rewardNote:"Paid if the sample passes", trl:"Readiness range", trlNote:"Start to finish", trlFmt:"TRL {a} to {b}",
+  needed:"What is needed", spec:"Specification", param:"Parameter", target:"Target", method:"Test method",
+  accTest:"Acceptance test", ip:"IP terms", pilot:"Pilot line access", proposals:"Proposals", activity:"Activity",
+  a0req:"Review the proposals below and select one to start development.",
+  a0mine:"Your proposal is with the requester.",
+  a0res:"This request is open. Proposals close when the requester selects a group.", propose:"Submit a proposal",
+  a1req:"Waiting for the research group to deliver a sample. Switch to the Research group view to record delivery.",
+  a1res:"Development is funded. Deliver the sample before {d}.", deliver:"Mark sample delivered",
+  a2req:"Record the acceptance test result against the specification.", pass:"Meets specification", fail:"Does not meet it",
+  a2res:"Sample is under test by the requester. Switch to the Manufacturer view to record the result.",
+  a3:"<b>Accepted.</b> The reward of {x} was released and the licence terms took effect.",
+  propCount:"Proposals received: {n}. Other groups' proposals are visible only to the requester.", noProps:"No proposals yet.",
+  selected:"Selected", select:"Select", yours:"Your proposal", months:"{n} months", requested:"Requested {x}",
+  newReq:"New request", postTitle:"Post a technology request",
+  postIntro:"State what you need, how it will be tested and what you will pay. Research groups respond with proposals.",
+  fTitle:"Title", fTitlePh:"Example: sand-resistant anti-reflective coating", fArea:"Area", fDeadline:"Deadline for the sample",
+  fSummary:"What is needed and why", fSummaryPh:"Describe the problem on your line or in the field.",
+  addSpec:"Add a parameter", targetPh:"Target, e.g. ≤ 1.0 %", fTestPh:"How many samples, tested where and by whom",
+  fFunding:"Development funding (SAR)", fReward:"Reward on acceptance (SAR)", fAnon:"Hide my company name until I select a group",
+  publish:"Publish request", cancel:"Cancel",
+  propFor:"Proposal for: {t}", propIntro:"Up to {f} development funding, plus {r} if the sample passes. Sample due {d}.",
+  gName:"Research group", gNamePh:"Group, department and institution", gApproach:"Technical approach",
+  gApproachPh:"How you will meet the specification, and what you have already shown in the lab.",
+  gMonths:"Time to sample (months)", gBudget:"Requested funding (SAR)", submit:"Submit proposal",
+  tSelected:"Group selected. Development has started.", tDelivered:"Sample recorded as delivered.", tPass:"Sample accepted. Reward released.",
+  tFail:"Result recorded. The group may resubmit once.", tPublished:"Request published. Research groups can now respond.", tSubmitted:"Proposal submitted to the requester.",
+  tabs:["Project requests","Consultations"],
+  cstages:["Open for offers","Fee agreed","Completed"],
+  cstats:["Consultations open for offers","Offers from research groups","Fees agreed","Consultations completed"],
+  csteps:["Consultation requested","Fee agreed","Completed"],
+  csearch:"Search consultations", newConsult:"Request a consultation", cempty:"No consultations match. Clear the search or stage filter.",
+  cNote:"No project request is needed. The fee is negotiated between the manufacturer and the research group.",
+  question:"The question", format:"Preferred format", offers:"Offers", fee:"Proposed fee {x}", feeFact:"Fee", feeOpen:"To be negotiated", feeOpenNote:"Agreed with the chosen group", feeAgreedNote:"Agreed with the group",
+  offersFact:"Offers received", offersNote:"From research groups",
+  c0req:"Review the offers below and accept one. You can discuss the fee with the group before you accept.",
+  c0mine:"Your offer is with the manufacturer.", c0res:"This consultation is open. Say how you can help and propose a fee.", offer:"Make an offer",
+  c1req:"The fee is agreed. Mark the consultation completed once it has taken place.", complete:"Mark completed",
+  c1res:"The fee is agreed. The manufacturer confirms when the consultation is completed.",
+  c2:"<b>Completed.</b> The agreed fee of {x} was paid to the research group.",
+  offerCount:"Offers received: {n}. Other groups' offers are visible only to the manufacturer.", noOffers:"No offers yet.", accept:"Accept", accepted:"Accepted", yourOffer:"Your offer",
+  newCon:"New consultation", cPostTitle:"Request a consultation",
+  cPostIntro:"Ask Saudi researchers for expert advice. You do not need to post a project request, and the fee is negotiated with the group you choose.",
+  cTitle:"Topic", cTitlePh:"Example: choosing a coating method for a new line", cQuestion:"Your question",
+  cQuestionPh:"Describe what you want advice on and the decision it supports.", cPublish:"Publish consultation request",
+  offerFor:"Offer for: {t}", offerIntro:"Say how you can help and propose a fee. The manufacturer may negotiate before accepting.",
+  oHelp:"How you can help", oHelpPh:"Relevant experience, and what the manufacturer will receive.", oFee:"Proposed fee (SAR)", oSubmit:"Send offer",
+  tCPublished:"Consultation request published. Research groups can now make offers.", tOffered:"Offer sent to the manufacturer.",
+  tAccepted:"Offer accepted. The fee is agreed.", tCompleted:"Consultation marked completed.",
+  heroSub:"From lab to line · energy-sector pilot", heroTitle:"Technology requests and consultations from energy manufacturers",
+  million:"SAR {x}M", thousand:"SAR {x}K"
+ },
+ ar:{
+  brand:"جسر", tag:"نموذج أولي · بيانات افتراضية", viewing:"العرض بصفة", manufacturer:"جهة مصنّعة", research:"جهة بحثية",
+  langBtn:"English", search:"ابحث في الطلبات", filter:"تصفية حسب المرحلة", allStages:"كل المراحل",
+  stages:["مفتوح لاستقبال العروض","قيد التطوير","العينة قيد الاختبار","مقبول"],
+  stats:["طلبات مفتوحة لاستقبال العروض","التمويل والمكافآت المعروضة","عروض مقدَّمة من الجهات البحثية","عينات قبلتها الجهات الطالبة"],
+  newPost:"أضف طلبًا جديدًا", empty:"لا توجد طلبات مطابقة. امسح البحث أو تصفية المرحلة.", due:"التسليم {d}",
+  steps:["نشر الطلب","اختيار الجهة البحثية","تسليم العينة","قبول العينة"],
+  anonNote:"تُكشف الهوية للجهة المختارة فقط", posted:"نُشر في {d}",
+  deadline:"الموعد النهائي", daysLeft:"باقي {n} يومًا", pastDue:"انتهى الموعد", funding:"تمويل التطوير", milestones:"يُصرف على مراحل",
+  reward:"مكافأة القبول", rewardNote:"تُصرف عند اجتياز العينة للاختبار", trl:"نطاق الجاهزية التقنية", trlNote:"من البداية إلى التسليم", trlFmt:"المستوى {a} إلى {b}",
+  needed:"المطلوب", spec:"المواصفات", param:"المعيار", target:"القيمة المستهدفة", method:"طريقة الاختبار",
+  accTest:"اختبار القبول", ip:"شروط الملكية الفكرية", pilot:"استخدام الخطوط التجريبية", proposals:"العروض", activity:"سجل النشاط",
+  a0req:"راجع العروض أدناه واختر أحدها لبدء التطوير.",
+  a0mine:"عرضك لدى الجهة الطالبة.",
+  a0res:"هذا الطلب مفتوح. يُغلق باب العروض عند اختيار الجهة الطالبة لإحدى الجهات البحثية.", propose:"قدّم عرضًا",
+  a1req:"بانتظار تسليم العينة من الجهة البحثية. انتقل إلى عرض الجهة البحثية لتسجيل التسليم.",
+  a1res:"التطوير مموَّل. سلّم العينة قبل {d}.", deliver:"سجّل تسليم العينة",
+  a2req:"سجّل نتيجة اختبار القبول مقارنةً بالمواصفات.", pass:"مطابقة للمواصفات", fail:"غير مطابقة",
+  a2res:"العينة قيد الاختبار لدى الجهة الطالبة. انتقل إلى عرض الجهة المصنّعة لتسجيل النتيجة.",
+  a3:"<b>تم القبول.</b> صُرفت المكافأة البالغة {x} وبدأ سريان شروط الترخيص.",
+  propCount:"عدد العروض المستلمة: {n}. عروض الجهات الأخرى تظهر للجهة الطالبة فقط.", noProps:"لا توجد عروض حتى الآن.",
+  selected:"تم الاختيار", select:"اختيار", yours:"عرضك", months:"المدة بالأشهر: {n}", requested:"المبلغ المطلوب: {x}",
+  newReq:"طلب جديد", postTitle:"أضف طلبًا تقنيًا",
+  postIntro:"حدّد ما تحتاجه، وطريقة اختباره، والمقابل المالي. تردّ الجهات البحثية بعروضها.",
+  fTitle:"العنوان", fTitlePh:"مثال: طلاء مضاد للانعكاس مقاوم للرمال", fArea:"المجال", fDeadline:"الموعد النهائي لتسليم العينة",
+  fSummary:"المطلوب وسببه", fSummaryPh:"صف المشكلة في خط الإنتاج أو في الميدان.",
+  addSpec:"أضف معيارًا", targetPh:"القيمة المستهدفة، مثل ≤ 1.0 %", fTestPh:"عدد العينات، ومكان الاختبار، والجهة المنفّذة",
+  fFunding:"تمويل التطوير (ريال)", fReward:"مكافأة القبول (ريال)", fAnon:"إخفاء اسم شركتي حتى أختار جهة بحثية",
+  publish:"انشر الطلب", cancel:"إلغاء",
+  propFor:"عرض على: {t}", propIntro:"تمويل تطوير يصل إلى {f}، إضافةً إلى {r} عند اجتياز العينة للاختبار. موعد تسليم العينة {d}.",
+  gName:"الجهة البحثية", gNamePh:"المجموعة والقسم والمؤسسة", gApproach:"المنهج التقني",
+  gApproachPh:"كيف ستحقق المواصفات، وما الذي أثبتّه في المختبر حتى الآن.",
+  gMonths:"المدة حتى تسليم العينة (بالأشهر)", gBudget:"التمويل المطلوب (ريال)", submit:"أرسل العرض",
+  tSelected:"تم اختيار الجهة البحثية وبدأ التطوير.", tDelivered:"سُجّل تسليم العينة.", tPass:"قُبلت العينة وصُرفت المكافأة.",
+  tFail:"سُجّلت النتيجة. يحق للجهة البحثية إعادة التقديم مرة واحدة.", tPublished:"نُشر الطلب. يمكن للجهات البحثية تقديم عروضها الآن.", tSubmitted:"أُرسل العرض إلى الجهة الطالبة.",
+  tabs:["طلبات المشاريع","الاستشارات"],
+  cstages:["مفتوحة لاستقبال العروض","تم الاتفاق على الأتعاب","مكتملة"],
+  cstats:["استشارات مفتوحة لاستقبال العروض","عروض مقدَّمة من الجهات البحثية","أتعاب تم الاتفاق عليها","استشارات مكتملة"],
+  csteps:["طلب الاستشارة","الاتفاق على الأتعاب","اكتمال الاستشارة"],
+  csearch:"ابحث في الاستشارات", newConsult:"اطلب استشارة", cempty:"لا توجد استشارات مطابقة. امسح البحث أو تصفية المرحلة.",
+  cNote:"لا يلزم نشر طلب مشروع. يُتفق على الأتعاب بالتفاوض بين الجهة المصنّعة والجهة البحثية.",
+  question:"السؤال", format:"الصيغة المفضّلة", offers:"العروض", fee:"الأتعاب المقترحة: {x}", feeFact:"الأتعاب", feeOpen:"تُحدَّد بالتفاوض", feeOpenNote:"يُتفق عليها مع الجهة المختارة", feeAgreedNote:"تم الاتفاق عليها مع الجهة البحثية",
+  offersFact:"العروض المستلمة", offersNote:"من الجهات البحثية",
+  c0req:"راجع العروض أدناه واقبل أحدها. يمكنك مناقشة الأتعاب مع الجهة البحثية قبل القبول.",
+  c0mine:"عرضك لدى الجهة المصنّعة.", c0res:"هذه الاستشارة مفتوحة. وضّح كيف يمكنك المساعدة واقترح الأتعاب.", offer:"قدّم عرضًا",
+  c1req:"تم الاتفاق على الأتعاب. سجّل اكتمال الاستشارة بعد انعقادها.", complete:"سجّل الاكتمال",
+  c1res:"تم الاتفاق على الأتعاب. تؤكد الجهة المصنّعة اكتمال الاستشارة.",
+  c2:"<b>اكتملت.</b> صُرفت الأتعاب المتفق عليها البالغة {x} للجهة البحثية.",
+  offerCount:"عدد العروض المستلمة: {n}. عروض الجهات الأخرى تظهر للجهة المصنّعة فقط.", noOffers:"لا توجد عروض حتى الآن.", accept:"قبول", accepted:"تم القبول", yourOffer:"عرضك",
+  newCon:"استشارة جديدة", cPostTitle:"اطلب استشارة",
+  cPostIntro:"اطلب رأي الخبراء من الباحثين السعوديين. لا يلزم نشر طلب مشروع، ويُتفق على الأتعاب بالتفاوض مع الجهة التي تختارها.",
+  cTitle:"الموضوع", cTitlePh:"مثال: اختيار طريقة الطلاء لخط إنتاج جديد", cQuestion:"سؤالك",
+  cQuestionPh:"صف ما تريد المشورة فيه والقرار الذي ستدعمه.", cPublish:"انشر طلب الاستشارة",
+  offerFor:"عرض على: {t}", offerIntro:"وضّح كيف يمكنك المساعدة واقترح الأتعاب. قد تفاوض الجهة المصنّعة قبل القبول.",
+  oHelp:"كيف يمكنك المساعدة", oHelpPh:"الخبرة ذات الصلة، وما ستحصل عليه الجهة المصنّعة.", oFee:"الأتعاب المقترحة (ريال)", oSubmit:"أرسل العرض",
+  tCPublished:"نُشر طلب الاستشارة. يمكن للجهات البحثية تقديم عروضها الآن.", tOffered:"أُرسل العرض إلى الجهة المصنّعة.",
+  tAccepted:"قُبل العرض وتم الاتفاق على الأتعاب.", tCompleted:"سُجّل اكتمال الاستشارة.",
+  heroSub:"من المختبر إلى المصنع · المرحلة التجريبية: قطاع الطاقة", heroTitle:"طلبات تقنية واستشارات من مصنّعي قطاع الطاقة",
+  million:"{x} مليون ريال", thousand:"{x} ألف ريال"
+ }
+};
+const LOG = {
+  posted:b("Request posted and verified by the platform.","نُشر الطلب وتحققت منه المنصة."),
+  pending:b("Request posted. Verification by the platform is pending.","نُشر الطلب. التحقق من المنصة قيد الإجراء."),
+  fourth:b("Fourth proposal received.","استُلم العرض الرابع."),
+  newprop:b("New proposal received.","استُلم عرض جديد."),
+  selected:b("Proposal selected. First funding milestone released.","اختير أحد العروض وصُرفت الدفعة الأولى من التمويل."),
+  testing:b("Sample delivered. Acceptance test under way.","سُلّمت العينة واختبار القبول جارٍ."),
+  delivered:b("Sample delivered.","سُلّمت العينة."),
+  passed:b("Sample met the specification. Reward released and licence signed.","طابقت العينة المواصفات. صُرفت المكافأة ووُقّع الترخيص."),
+  cposted:b("Consultation requested.","طُلبت الاستشارة."),
+  coffer:b("New offer received.","استُلم عرض جديد."),
+  cagreed:b("Offer accepted. Fee agreed.","قُبل العرض وتم الاتفاق على الأتعاب."),
+  cdone:b("Consultation completed. Fee paid.","اكتملت الاستشارة وصُرفت الأتعاب."),
+  failed:b("Sample did not meet the specification. One resubmission is allowed before the deadline.","لم تطابق العينة المواصفات. يُسمح بإعادة التقديم مرة واحدة قبل الموعد النهائي.")
+};
+const IP_TERMS = [
+  b("Research group keeps ownership. Requester gets an exclusive licence in Saudi Arabia for 7 years.","تحتفظ الجهة البحثية بالملكية. تحصل الجهة الطالبة على ترخيص حصري داخل المملكة لمدة 7 سنوات."),
+  b("Joint ownership. Each party may use the result; licensing to others needs both signatures.","ملكية مشتركة. يحق لكل طرف استخدام النتيجة، ويتطلب الترخيص لطرف ثالث توقيع الطرفين."),
+  b("Ownership transfers to the requester. Research group keeps the right to publish after 12 months.","تنتقل الملكية إلى الجهة الطالبة. تحتفظ الجهة البحثية بحق النشر بعد 12 شهرًا.")
+];
+const AREAS = [
+  b("Solar energy","الطاقة الشمسية"),
+  b("Energy storage","تخزين الطاقة"),
+  b("Hydrogen","الهيدروجين"),
+  b("Grid and power electronics","الشبكة وإلكترونيات القدرة"),
+  b("Wind energy","طاقة الرياح")
+];
+const FORMATS = [
+  b("One video session","جلسة مرئية واحدة"),
+  b("Two sessions and a short written note","جلستان ومذكرة مكتوبة قصيرة"),
+  b("Site visit","زيارة ميدانية"),
+  b("Written review of documents","مراجعة مكتوبة للمستندات")
+];
+const NO_LINE = b("No shared line time needed.","لا حاجة إلى خط مشترك.");
+
+let seq = 15;
+const today = () => new Date().toISOString().slice(0,10);
+
+const data = [
+ {id:"R-2026-014", area:0, anon:false, status:0, posted:"2026-10-28", deadline:"2027-06-30", funding:1200000, reward:400000, trl:[4,6],
+  title:b("Anti-soiling coating for PV module glass","طلاء مضاد لتراكم الغبار على زجاج الألواح الشمسية"),
+  requester:b("Solar module manufacturer, Tabuk region","مصنع ألواح شمسية، منطقة تبوك"),
+  summary:b("Dust build-up cuts module output between cleaning cycles at desert sites. We need a coating, applied on our existing glass line, that keeps dust from sticking without lowering light transmission.",
+            "يخفض تراكم الغبار إنتاج الألواح بين دورات التنظيف في المواقع الصحراوية. نحتاج طلاءً يُطبَّق على خط الزجاج الحالي لدينا ويمنع التصاق الغبار دون أن يقلل نفاذية الضوء."),
+  specs:[[b("Light transmittance loss vs uncoated glass","انخفاض نفاذية الضوء مقارنةً بالزجاج غير المطلي"),"≤ 1.0 %",b("Spectrophotometer, 380 to 1100 nm","مطياف ضوئي، 380 إلى 1100 نانومتر")],
+         [b("Soiling loss reduction","خفض الفاقد الناتج عن الاتساخ"),"≥ 40 %",b("90-day outdoor exposure, paired coupons","تعريض خارجي 90 يومًا، عينات مزدوجة")],
+         [b("Abrasion resistance","مقاومة الكشط"),b("Pass","اجتياز"),b("IEC 62788-7-3 brush test","اختبار الفرشاة IEC 62788-7-3")],
+         [b("Curing temperature","درجة حرارة المعالجة"),"≤ 200 °C",b("Compatible with glass tempering line","متوافقة مع خط تقسية الزجاج")]],
+  test:b("Ten coated 30 × 30 cm coupons tested at the requester's site lab against uncoated controls.","عشر عينات مطلية بمقاس 30 × 30 سم تُختبر في مختبر موقع الجهة الطالبة مقابل عينات غير مطلية."),
+  ip:0, pilot:b("Includes 40 hours on a shared roll-coating line.","يشمل 40 ساعة على خط طلاء مشترك."),
+  proposals:[
+   {group:b("Thin-film coatings group, university lab (Western Province)","مجموعة طلاءات الأغشية الرقيقة، مختبر جامعي (المنطقة الغربية)"), approach:b("Fluorine-free hydrophobic silica sol-gel, spray applied and cured at 180 °C.","سول-جل سيليكا كاره للماء وخالٍ من الفلور، يُرش ويُعالج عند 180 درجة مئوية."), months:7, budget:1050000},
+   {group:b("Surface science unit, national research centre (Riyadh)","وحدة علوم السطوح، مركز أبحاث وطني (الرياض)"), approach:b("Photocatalytic titanium dioxide and silica bilayer with a self-cleaning effect under UV.","طبقة مزدوجة من ثاني أكسيد التيتانيوم والسيليكا بتأثير تنظيف ذاتي تحت الأشعة فوق البنفسجية."), months:8, budget:1200000},
+   {group:b("Nanomaterials lab, university (Eastern Province)","مختبر المواد النانوية، جامعة (المنطقة الشرقية)"), approach:b("Textured anti-reflective layer with low surface energy, dip coated.","طبقة مضادة للانعكاس ذات سطح خشن وطاقة سطحية منخفضة، تُطبَّق بالغمس."), months:6, budget:980000},
+   {group:b("Advanced membranes centre, research university","مركز الأغشية المتقدمة، جامعة بحثية"), approach:b("Electrostatic dust-repelling transparent conductive layer.","طبقة موصلة شفافة تطرد الغبار كهروستاتيكيًا."), months:8, budget:1180000}],
+  log:[["2026-10-28","posted"],["2026-11-09","fourth"]]},
+ {id:"R-2026-011", area:1, anon:true, status:0, posted:"2026-10-06", deadline:"2027-08-31", funding:1800000, reward:600000, trl:[4,6],
+  title:b("Electrolyte additive for LFP cells operating at 55 °C","مادة مضافة للإلكتروليت لخلايا LFP العاملة عند 55 درجة مئوية"),
+  requester:b("Verified battery manufacturer","جهة مصنّعة للبطاريات موثّقة"),
+  summary:b("Storage containers at local sites run hot, and cell capacity fades faster than the datasheet predicts. We need an additive package that slows capacity fade at high cell temperature without changing our filling process.",
+            "ترتفع حرارة حاويات التخزين في المواقع المحلية، فتتراجع سعة الخلايا أسرع مما تذكره بيانات المنتج. نحتاج حزمة مواد مضافة تبطئ تراجع السعة عند درجات حرارة الخلايا المرتفعة دون تغيير عملية التعبئة لدينا."),
+  specs:[[b("Capacity retention after 1,000 cycles at 55 °C","الاحتفاظ بالسعة بعد 1,000 دورة عند 55 درجة مئوية"),"≥ 85 %",b("1C charge and discharge, pouch cells","شحن وتفريغ بمعدل 1C، خلايا كيسية")],
+         [b("Volume change after hot storage","التغير في الحجم بعد التخزين الساخن"),"≤ 5 %",b("30 days at 60 °C, fully charged","30 يومًا عند 60 درجة مئوية، بشحن كامل")],
+         [b("Ionic conductivity at 25 °C","الموصلية الأيونية عند 25 درجة مئوية"),"≥ 8 mS/cm",b("Impedance spectroscopy","مطيافية المعاوقة")],
+         [b("Additive loading","نسبة المادة المضافة"),"≤ 3 wt %",b("Formulation sheet","بيان التركيبة")]],
+  test:b("Twenty pouch cells filled with the sample electrolyte and cycled at an accredited third-party lab.","عشرون خلية كيسية تُعبَّأ بعينة الإلكتروليت وتُختبر بالدورات في مختبر خارجي معتمد."),
+  ip:0, pilot:b("Includes 50 hours in a shared dry room.","يشمل 50 ساعة في غرفة جافة مشتركة."),
+  proposals:[
+   {group:b("Electrochemistry lab, research university","مختبر الكيمياء الكهربائية، جامعة بحثية"), approach:b("Film-forming additive blend that stabilises the cathode interface at high temperature.","مزيج مواد مضافة مكوِّنة للأغشية يثبّت سطح المهبط عند درجات الحرارة المرتفعة."), months:9, budget:1650000},
+   {group:b("Energy storage centre, national research centre (Riyadh)","مركز تخزين الطاقة، مركز أبحاث وطني (الرياض)"), approach:b("Fluorinated carbonate co-solvent with a lithium salt additive.","مذيب مساعد من الكربونات المفلورة مع ملح ليثيوم مضاف."), months:9, budget:1750000}],
+  log:[["2026-10-06","posted"]]},
+ {id:"R-2026-009", area:2, anon:false, status:1, posted:"2026-08-17", deadline:"2027-04-30", funding:900000, reward:300000, trl:[3,5],
+  title:b("Corrosion-resistant coating for electrolyser bipolar plates","طلاء مقاوم للتآكل للألواح ثنائية القطب في المحللات الكهربائية"),
+  requester:b("Hydrogen equipment assembler, Yanbu","مصنع تجميع معدات الهيدروجين، ينبع"),
+  summary:b("Coated titanium plates are a large share of stack cost. We are looking for a lower-cost coating on stainless steel that survives the acidic environment inside the stack.",
+            "تمثل ألواح التيتانيوم المطلية حصة كبيرة من تكلفة المجموعة. نبحث عن طلاء أقل تكلفة على الفولاذ المقاوم للصدأ يتحمل الوسط الحمضي داخل المجموعة."),
+  specs:[[b("Corrosion current density","كثافة تيار التآكل"),"≤ 1 µA/cm²",b("Potentiostatic test, pH 3, 80 °C","اختبار بجهد ثابت، pH 3، 80 درجة مئوية")],
+         [b("Interfacial contact resistance","مقاومة التلامس السطحية"),"≤ 10 mΩ·cm²",b("At 140 N/cm² compaction","عند ضغط 140 نيوتن/سم²")],
+         [b("Adhesion after thermal cycling","الالتصاق بعد الدورات الحرارية"),b("Class 0","الفئة 0"),b("200 cycles, cross-cut test","200 دورة، اختبار القطع المتقاطع")]],
+  test:b("Ten coated plates run for 500 hours in a short stack at the requester's test bench.","عشرة ألواح مطلية تُشغَّل 500 ساعة في مجموعة قصيرة على منصة الاختبار لدى الجهة الطالبة."),
+  ip:1, pilot:NO_LINE,
+  proposals:[{group:b("Surface engineering lab, research university","مختبر هندسة السطوح، جامعة بحثية"), approach:b("Nitride-based multilayer coating applied by physical vapour deposition.","طلاء متعدد الطبقات من النتريدات يُطبَّق بالترسيب الفيزيائي للبخار."), months:6, budget:860000, selected:true}],
+  log:[["2026-08-17","posted"],["2026-09-21","selected"]]},
+ {id:"R-2026-006", area:3, anon:false, status:2, posted:"2026-05-11", deadline:"2026-12-15", funding:650000, reward:250000, trl:[5,7],
+  title:b("Sand-tolerant air filter for inverter cooling","مرشّح هواء مقاوم للرمال لتبريد العواكس"),
+  requester:b("Power electronics assembler, Eastern Province","مصنع تجميع إلكترونيات القدرة، المنطقة الشرقية"),
+  summary:b("Fine sand clogs inverter cooling filters and forces the units to reduce output within months. We need a filter medium that holds airflow longer between service visits.",
+            "تسدّ الرمال الناعمة مرشّحات تبريد العواكس فتضطر الوحدات إلى خفض قدرتها خلال أشهر. نحتاج وسطًا للترشيح يحافظ على تدفق الهواء مدة أطول بين زيارات الصيانة."),
+  specs:[[b("Pressure drop increase after dust test","ارتفاع فرق الضغط بعد اختبار الغبار"),"≤ 15 %",b("IEC 60068-2-68, 500 h","IEC 60068-2-68، 500 ساعة")],
+         [b("Service temperature","درجة حرارة التشغيل"),"−5 … 70 °C",b("Thermal chamber","حجرة حرارية")],
+         [b("Unit cost","تكلفة الوحدة"),"≤ 45 SAR",b("Quotation at 20,000 units","عرض سعر لكمية 20,000 وحدة")]],
+  test:b("Twenty filters run through the dust chamber at a third-party lab.","عشرون مرشّحًا تُختبر في حجرة الغبار لدى مختبر خارجي."),
+  ip:2, pilot:NO_LINE,
+  proposals:[{group:b("Mechanical engineering department, university (Riyadh)","قسم الهندسة الميكانيكية، جامعة (الرياض)"), approach:b("Pleated nanofibre medium with a surface layer that sheds dust.","وسط مطوي من الألياف النانوية بطبقة سطحية تطرد الغبار."), months:6, budget:640000, selected:true}],
+  log:[["2026-05-11","posted"],["2026-06-08","selected"],["2026-11-02","testing"]]},
+ {id:"R-2026-003", area:0, anon:true, status:3, posted:"2026-02-02", deadline:"2026-10-31", funding:1500000, reward:500000, trl:[4,6],
+  title:b("Low-silver front contact paste for TOPCon cells","معجون تلامس أمامي منخفض الفضة لخلايا TOPCon"),
+  requester:b("Verified cell manufacturer","جهة مصنّعة للخلايا موثّقة"),
+  summary:b("Silver is the largest non-silicon cost in the cell. We asked for a paste that cuts silver use without losing efficiency.",
+            "الفضة أكبر بنود التكلفة في الخلية بعد السيليكون. طلبنا معجونًا يقلل استخدام الفضة دون خسارة في الكفاءة."),
+  specs:[[b("Silver content reduction","خفض محتوى الفضة"),"≥ 30 %",b("Supplier certificate and XRF","شهادة المورّد وتحليل XRF")],
+         [b("Contact resistivity","مقاومة التلامس النوعية"),"≤ 2 mΩ·cm²",b("Transfer length method","طريقة طول الانتقال")],
+         [b("Cell efficiency change","التغير في كفاءة الخلية"),"≥ −0.1 % abs",b("200-cell batch on requester's line","دفعة من 200 خلية على خط الجهة الطالبة")]],
+  test:b("One kilogram of paste printed on a 200-cell batch at the requester's line.","كيلوغرام واحد من المعجون يُطبع على دفعة من 200 خلية في خط الجهة الطالبة."),
+  ip:0, pilot:b("Included 30 hours on a shared screen-printing line.","شمل 30 ساعة على خط طباعة مشترك."),
+  proposals:[{group:b("Materials chemistry lab, research university","مختبر كيمياء المواد، جامعة بحثية"), approach:b("Silver-coated copper particles with a modified glass frit.","جسيمات نحاس مطلية بالفضة مع مسحوق زجاجي معدَّل."), months:8, budget:1450000, selected:true}],
+  log:[["2026-02-02","posted"],["2026-03-09","selected"],["2026-09-28","delivered"],["2026-10-19","passed"]]}
+];
+
+let cseq = 6;
+const consults = [
+ {id:"C-2026-005", area:1, anon:true, status:0, posted:"2026-11-16",
+  title:b("Choosing a thermal management approach for battery containers","اختيار أسلوب الإدارة الحرارية لحاويات البطاريات"),
+  requester:b("Verified battery manufacturer","جهة مصنّعة للبطاريات موثّقة"),
+  question:b("We are deciding between liquid and forced-air cooling for a new container design. We want an independent view on which holds cell temperature within limits under local environmental conditions, before we commit to tooling.",
+             "نفاضل بين التبريد بالسائل والتبريد بالهواء القسري لتصميم حاوية جديدة. نريد رأيًا مستقلًا في أيهما يُبقي حرارة الخلايا ضمن الحدود في الظروف البيئية المحلية قبل الالتزام بتجهيزات الإنتاج."),
+  format:1,
+  offers:[
+   {group:b("Thermal systems lab, research university","مختبر الأنظمة الحرارية، جامعة بحثية"), note:b("We have modelled both options for utility storage. Two sessions and a four-page comparison.","سبق أن نمذجنا الخيارين لتخزين المرافق. جلستان ومقارنة في أربع صفحات."), fee:24000},
+   {group:b("Energy storage centre, national research centre (Riyadh)","مركز تخزين الطاقة، مركز أبحاث وطني (الرياض)"), note:b("One working session with your design team and a short note with recommendations.","جلسة عمل واحدة مع فريق التصميم لديكم ومذكرة قصيرة بالتوصيات."), fee:18000}],
+  log:[["2026-11-16","cposted"],["2026-11-20","coffer"]]},
+ {id:"C-2026-004", area:3, anon:false, status:1, posted:"2026-10-26",
+  title:b("Review of a transformer oil test programme","مراجعة برنامج اختبار زيوت المحولات"),
+  requester:b("Transformer manufacturer, Riyadh","مصنع محولات، الرياض"),
+  question:b("We want a specialist to review our planned ageing tests for a new insulating oil and tell us what is missing before we send samples to an external lab.",
+             "نريد مختصًا يراجع اختبارات التقادم المخطط لها لزيت عازل جديد ويحدد ما ينقصها قبل إرسال العينات إلى مختبر خارجي."),
+  format:3,
+  offers:[{group:b("High-voltage engineering group, university (Eastern Province)","مجموعة هندسة الجهد العالي، جامعة (المنطقة الشرقية)"), note:b("Written review of the test plan with a call to walk through the findings.","مراجعة مكتوبة لخطة الاختبار مع مكالمة لشرح النتائج."), fee:30000, selected:true}],
+  log:[["2026-10-26","cposted"],["2026-11-05","cagreed"]]},
+ {id:"C-2026-002", area:0, anon:false, status:2, posted:"2026-09-07",
+  title:b("Second opinion on encapsulant yellowing in field returns","رأي ثانٍ في اصفرار مادة التغليف في الألواح المرتجعة من الميدان"),
+  requester:b("Solar module manufacturer, Tabuk region","مصنع ألواح شمسية، منطقة تبوك"),
+  question:b("Modules returned from one site show early yellowing. We want help reading our lab results and deciding whether the cause is the material or the lamination process.",
+             "تُظهر ألواح مرتجعة من أحد المواقع اصفرارًا مبكرًا. نريد مساعدة في قراءة نتائج مختبرنا وتحديد هل السبب المادة أم عملية التصفيح."),
+  format:0,
+  offers:[{group:b("Polymer research institute, university (Eastern Province)","معهد أبحاث البوليمرات، جامعة (المنطقة الشرقية)"), note:b("One session to go through the data, with a one-page summary afterwards.","جلسة واحدة لمراجعة البيانات، يليها ملخص في صفحة واحدة."), fee:15000, selected:true}],
+  log:[["2026-09-07","cposted"],["2026-09-15","cagreed"],["2026-09-30","cdone"]]}
+];
+
+const state = {lang:"en", role:"requester", tab:"req", sel:"R-2026-014", csel:"C-2026-005", mode:"detail", q:"", fStatus:""};
+try { const s = localStorage.getItem("l2l-lang"); if (s === "ar" || s === "en") state.lang = s; } catch (e) {}
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const L = x => (x && typeof x === "object" && !Array.isArray(x)) ? x[state.lang] : x;
+const t = (k, v) => { let s = T[state.lang][k]; if (v) for (const key in v) s = s.replace("{" + key + "}", v[key]); return s; };
+const sar = n => n >= 1e6 ? t("million",{x:(n/1e6).toFixed(n % 1e6 === 0 ? 0 : 1)}) : t("thousand",{x:Math.round(n/1e3)});
+const fmtDate = iso => new Date(iso + "T00:00:00").toLocaleDateString(state.lang === "ar" ? "ar-SA-u-ca-gregory-nu-latn" : "en-GB",{day:"numeric",month:"short",year:"numeric"});
+const daysLeft = iso => Math.ceil((new Date(iso + "T00:00:00") - new Date()) / 864e5);
+const cur = () => data.find(r => r.id === state.sel);
+const ccur = () => consults.find(c => c.id === state.csel);
+const isCon = () => state.tab === "con";
+
+function toast(key){
+  const el = $("toast"); el.textContent = t(key); el.classList.add("on");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.remove("on"), 2600);
+}
+
+function renderChrome(){
+  const root = document.documentElement;
+  root.lang = state.lang; root.dir = state.lang === "ar" ? "rtl" : "ltr";
+  $("brand").textContent = t("brand"); $("tag").textContent = t("tag"); $("roleLabel").textContent = t("viewing");
+  $("roleReq").textContent = t("manufacturer"); $("roleRes").textContent = t("research");
+  $("roleReq").setAttribute("aria-pressed", state.role === "requester");
+  $("roleRes").setAttribute("aria-pressed", state.role === "research");
+  $("langBtn").textContent = t("langBtn"); $("langBtn").lang = state.lang === "ar" ? "en" : "ar";
+  const sk = isCon() ? "csearch" : "search";
+  $("q").placeholder = t(sk); $("q").setAttribute("aria-label", t(sk));
+  $("tabs").setAttribute("aria-label", T[state.lang].tabs.join(" / "));
+  $("tabs").innerHTML = [["req", data.length], ["con", consults.length]].map((x,i) =>
+    `<button type="button" data-act="tab" data-tab="${x[0]}" aria-pressed="${state.tab === x[0]}">${T[state.lang].tabs[i]} <b>${x[1]}</b></button>`).join("");
+  const f = $("fStatus"); f.setAttribute("aria-label", t("filter"));
+  f.innerHTML = `<option value="">${t("allStages")}</option>` + T[state.lang][isCon() ? "cstages" : "stages"].map((s,i) => `<option value="${i}">${s}</option>`).join("");
+  f.value = state.fStatus;
+  $("heroSub").textContent = t("heroSub"); $("heroTitle").textContent = t("heroTitle");
+}
+
+function renderStats(){
+  if (isCon()){
+    const cv = [consults.filter(c => c.status === 0).length, consults.reduce((s,c) => s + c.offers.length, 0),
+      consults.filter(c => c.status >= 1).length, consults.filter(c => c.status === 2).length];
+    $("stats").innerHTML = cv.map((v,i) => `<div class="stat"><b>${v}</b><span>${T[state.lang].cstats[i]}</span></div>`).join("");
+    return;
+  }
+  const open = data.filter(r => r.status === 0);
+  const vals = [open.length, sar(open.reduce((s,r) => s + r.funding + r.reward, 0)),
+    data.reduce((s,r) => s + r.proposals.length, 0), data.filter(r => r.status === 3).length];
+  $("stats").innerHTML = vals.map((v,i) => `<div class="stat"><b>${v}</b><span>${T[state.lang].stats[i]}</span></div>`).join("");
+}
+
+const stageName = r => T[state.lang].stages[r.status];
+
+function renderCList(){
+  const q = state.q.toLowerCase();
+  const rows = consults.filter(c =>
+    (state.fStatus === "" || c.status === +state.fStatus) &&
+    (!q || (L(c.title) + " " + L(AREAS[c.area]) + " " + L(c.requester) + " " + c.id).toLowerCase().includes(q)));
+  let html = state.role === "requester" ? `<button type="button" class="btn" data-act="newconsult">${t("newConsult")}</button>` : "";
+  html += rows.length ? rows.map(c => `
+    <button type="button" class="card" data-act="copen" data-id="${c.id}" aria-current="${state.mode === "detail" && c.id === state.csel}">
+      <span class="row"><bdi class="id">${c.id}</bdi><span class="pill ${cPill(c)}">${cStage(c)}</span></span>
+      <h3>${esc(L(c.title))}</h3>
+      <span class="meta"><span>${esc(L(AREAS[c.area]))}</span><span>${esc(L(FORMATS[c.format]))}</span></span>
+    </button>`).join("") : `<div class="empty">${t("cempty")}</div>`;
+  $("list").innerHTML = html;
+}
+const cStage = c => T[state.lang].cstages[c.status];
+const cPill = c => ["s0","s1","s3"][c.status];
+const agreed = c => c.offers.find(o => o.selected);
+
+function cAction(c){
+  const isReq = state.role === "requester";
+  if (c.status === 0) return isReq
+    ? `<div class="action"><span>${t("c0req")}</span></div>`
+    : (c.offers.some(o => o.mine)
+        ? `<div class="action done"><span>${t("c0mine")}</span></div>`
+        : `<div class="action"><span>${t("c0res")}</span><button type="button" class="btn" data-act="makeoffer">${t("offer")}</button></div>`);
+  if (c.status === 1) return isReq
+    ? `<div class="action"><span>${t("c1req")}</span><button type="button" class="btn" data-act="complete">${t("complete")}</button></div>`
+    : `<div class="action done"><span>${t("c1res")}</span></div>`;
+  return `<div class="action done"><span>${t("c2",{x:sar(agreed(c).fee)})}</span></div>`;
+}
+function offerCard(o, c, canAccept, i){
+  const badge = o.selected ? `<span class="pill s3">${t("accepted")}</span>`
+    : (canAccept && c.status === 0 ? `<button type="button" class="btn ghost" data-act="accept" data-i="${i}">${t("accept")}</button>`
+    : (o.mine ? `<span class="pill s1">${t("yourOffer")}</span>` : ""));
+  return `<div class="prop${o.mine ? " mine" : ""}">
+    <div class="row"><b>${esc(L(o.group))}</b>${badge}</div>
+    <span>${esc(L(o.note))}</span>
+    <span class="meta"><span>${t("fee",{x:sar(o.fee)})}</span></span>
+  </div>`;
+}
+function offersBlock(c){
+  const n = c.offers.length;
+  if (state.role !== "requester"){
+    const mine = c.offers.filter(o => o.mine);
+    return `<div><h3>${t("offers")}</h3><p>${t("offerCount",{n})}</p>
+      ${mine.length ? `<div class="props" style="margin-top:10px">${mine.map(o => offerCard(o, c, false)).join("")}</div>` : ""}</div>`;
+  }
+  return `<div><h3>${t("offers")} (${n})</h3>${n ? `<div class="props">${c.offers.map((o,i) => offerCard(o, c, true, i)).join("")}</div>` : `<p>${t("noOffers")}</p>`}</div>`;
+}
+function renderCDetail(){
+  const c = ccur(), steps = T[state.lang].csteps, a = agreed(c);
+  $("panel").innerHTML = `
+    <div>
+      <div class="row" style="margin-bottom:8px"><span class="meta"><bdi class="id">${c.id}</bdi><span>${esc(L(AREAS[c.area]))}</span></span><span class="pill ${cPill(c)}">${cStage(c)}</span></div>
+      <h2>${esc(L(c.title))}</h2>
+      <p class="sub">${esc(L(c.requester))}${c.anon ? " · " + t("anonNote") : ""} · ${t("posted",{d:fmtDate(c.posted)})}</p>
+    </div>
+    <ol class="steps three">${steps.map((s,i) => `<li class="${i <= c.status ? (i === c.status && c.status < 2 ? "now" : "done") : ""}">${i + 1}. ${s}</li>`).join("")}</ol>
+    ${cAction(c)}
+    <div class="facts">
+      <div class="fact"><span>${t("format")}</span><b class="txt">${esc(L(FORMATS[c.format]))}</b></div>
+      <div class="fact"><span>${t("feeFact")}</span><b${a ? "" : ' class="txt"'}>${a ? sar(a.fee) : t("feeOpen")}</b><span>${a ? t("feeAgreedNote") : t("feeOpenNote")}</span></div>
+      <div class="fact"><span>${t("offersFact")}</span><b>${c.offers.length}</b><span>${t("offersNote")}</span></div>
+    </div>
+    <div><h3>${t("question")}</h3><p>${esc(L(c.question))}</p></div>
+    <p class="note">${t("cNote")}</p>
+    ${offersBlock(c)}
+    <div><h3>${t("activity")}</h3><ul class="log">${c.log.slice().reverse().map(l => `<li><time>${fmtDate(l[0])}</time>${esc(L(LOG[l[1]]))}</li>`).join("")}</ul></div>`;
+}
+function renderCPost(){
+  $("panel").innerHTML = `
+    <div><span class="id">${t("newCon")}</span><h2>${t("cPostTitle")}</h2><p class="sub">${t("cPostIntro")}</p></div>
+    <form id="cPostForm">
+      <label>${t("cTitle")}<input id="cTitle" required placeholder="${t("cTitlePh")}"></label>
+      <div class="grid2">
+        <label>${t("fArea")}<select id="cArea">${AREAS.map((a,i) => `<option value="${i}">${L(a)}</option>`).join("")}</select></label>
+        <label>${t("format")}<select id="cFormat">${FORMATS.map((a,i) => `<option value="${i}">${L(a)}</option>`).join("")}</select></label>
+      </div>
+      <label>${t("cQuestion")}<textarea id="cQuestion" required placeholder="${t("cQuestionPh")}"></textarea></label>
+      <p class="note">${t("cNote")}</p>
+      <label class="check"><input id="cAnon" type="checkbox"> ${t("fAnon")}</label>
+      <div class="btns"><button class="btn" type="submit">${t("cPublish")}</button><button type="button" class="btn ghost" data-act="cancel">${t("cancel")}</button></div>
+    </form>`;
+}
+function renderCOffer(){
+  const c = ccur();
+  $("panel").innerHTML = `
+    <div><bdi class="id">${c.id}</bdi><h2>${t("offerFor",{t:esc(L(c.title))})}</h2><p class="sub">${t("offerIntro")}</p></div>
+    <form id="offerForm">
+      <label>${t("gName")}<input id="oName" required placeholder="${t("gNamePh")}"></label>
+      <label>${t("oHelp")}<textarea id="oHelp" required placeholder="${t("oHelpPh")}"></textarea></label>
+      <div class="grid2"><label>${t("oFee")}<input id="oFee" type="number" min="0" step="1000" required value="20000"></label></div>
+      <div class="btns"><button class="btn" type="submit">${t("oSubmit")}</button><button type="button" class="btn ghost" data-act="cancel">${t("cancel")}</button></div>
+    </form>`;
+}
+
+function renderList(){
+  if (isCon()) return renderCList();
+  const q = state.q.toLowerCase();
+  const rows = data.filter(r =>
+    (state.fStatus === "" || r.status === +state.fStatus) &&
+    (!q || (L(r.title) + " " + L(AREAS[r.area]) + " " + L(r.requester) + " " + r.id).toLowerCase().includes(q)));
+  let html = state.role === "requester" ? `<button type="button" class="btn" data-act="newpost">${t("newPost")}</button>` : "";
+  html += rows.length ? rows.map(r => `
+    <button type="button" class="card" data-act="open" data-id="${r.id}" aria-current="${state.mode !== "post" && r.id === state.sel}">
+      <span class="row"><bdi class="id">${r.id}</bdi><span class="pill s${r.status}">${stageName(r)}</span></span>
+      <h3>${esc(L(r.title))}</h3>
+      <span class="meta"><span>${esc(L(AREAS[r.area]))}</span><span>${sar(r.funding + r.reward)}</span><span>${t("due",{d:fmtDate(r.deadline)})}</span></span>
+    </button>`).join("") : `<div class="empty">${t("empty")}</div>`;
+  $("list").innerHTML = html;
+}
+
+function actionBlock(r){
+  const isReq = state.role === "requester";
+  if (r.status === 0) return isReq
+    ? `<div class="action"><span>${t("a0req")}</span></div>`
+    : (r.proposals.some(p => p.mine)
+        ? `<div class="action done"><span>${t("a0mine")}</span></div>`
+        : `<div class="action"><span>${t("a0res")}</span><button type="button" class="btn" data-act="propose">${t("propose")}</button></div>`);
+  if (r.status === 1) return isReq
+    ? `<div class="action done"><span>${t("a1req")}</span></div>`
+    : `<div class="action"><span>${t("a1res",{d:fmtDate(r.deadline)})}</span><button type="button" class="btn" data-act="deliver">${t("deliver")}</button></div>`;
+  if (r.status === 2) return isReq
+    ? `<div class="action"><span>${t("a2req")}</span><span class="btns"><button type="button" class="btn" data-act="pass">${t("pass")}</button><button type="button" class="btn warn" data-act="fail">${t("fail")}</button></span></div>`
+    : `<div class="action done"><span>${t("a2res")}</span></div>`;
+  return `<div class="action done"><span>${t("a3",{x:sar(r.reward)})}</span></div>`;
+}
+
+function propCard(p, r, canSelect, i){
+  const badge = p.selected ? `<span class="pill s3">${t("selected")}</span>`
+    : (canSelect && r.status === 0 ? `<button type="button" class="btn ghost" data-act="select" data-i="${i}">${t("select")}</button>`
+    : (p.mine ? `<span class="pill s1">${t("yours")}</span>` : ""));
+  return `<div class="prop${p.mine ? " mine" : ""}">
+    <div class="row"><b>${esc(L(p.group))}</b>${badge}</div>
+    <span>${esc(L(p.approach))}</span>
+    <span class="meta"><span>${t("months",{n:p.months})}</span><span>${t("requested",{x:sar(p.budget)})}</span></span>
+  </div>`;
+}
+function proposalsBlock(r){
+  const n = r.proposals.length;
+  if (state.role !== "requester"){
+    const mine = r.proposals.filter(p => p.mine);
+    return `<div><h3>${t("proposals")}</h3><p>${t("propCount",{n})}</p>
+      ${mine.length ? `<div class="props" style="margin-top:10px">${mine.map(p => propCard(p, r, false)).join("")}</div>` : ""}</div>`;
+  }
+  return `<div><h3>${t("proposals")} (${n})</h3>${n ? `<div class="props">${r.proposals.map((p,i) => propCard(p, r, true, i)).join("")}</div>` : `<p>${t("noProps")}</p>`}</div>`;
+}
+
+function renderDetail(){
+  const r = cur(), d = daysLeft(r.deadline), steps = T[state.lang].steps;
+  $("panel").innerHTML = `
+    <div>
+      <div class="row" style="margin-bottom:8px"><span class="meta"><bdi class="id">${r.id}</bdi><span>${esc(L(AREAS[r.area]))}</span></span><span class="pill s${r.status}">${stageName(r)}</span></div>
+      <h2>${esc(L(r.title))}</h2>
+      <p class="sub">${esc(L(r.requester))}${r.anon ? " · " + t("anonNote") : ""} · ${t("posted",{d:fmtDate(r.posted)})}</p>
+    </div>
+    <ol class="steps">${steps.map((s,i) => `<li class="${i <= r.status ? (i === r.status && r.status < 3 ? "now" : "done") : ""}">${i + 1}. ${s}</li>`).join("")}</ol>
+    ${actionBlock(r)}
+    <div class="facts">
+      <div class="fact"><span>${t("deadline")}</span><b>${fmtDate(r.deadline)}</b>${r.status < 3 ? `<span>${d >= 0 ? t("daysLeft",{n:d}) : t("pastDue")}</span>` : ""}</div>
+      <div class="fact"><span>${t("funding")}</span><b>${sar(r.funding)}</b><span>${t("milestones")}</span></div>
+      <div class="fact"><span>${t("reward")}</span><b>${sar(r.reward)}</b><span>${t("rewardNote")}</span></div>
+      <div class="fact"><span>${t("trl")}</span><b>${t("trlFmt",{a:r.trl[0],b:r.trl[1]})}</b><span>${t("trlNote")}</span></div>
+    </div>
+    <div><h3>${t("needed")}</h3><p>${esc(L(r.summary))}</p></div>
+    <div><h3>${t("spec")}</h3><div class="scroll"><table>
+      <thead><tr><th>${t("param")}</th><th>${t("target")}</th><th>${t("method")}</th></tr></thead>
+      <tbody>${r.specs.map(s => `<tr><td>${esc(L(s[0]))}</td><td class="num">${esc(L(s[1]))}</td><td>${esc(L(s[2]))}</td></tr>`).join("")}</tbody>
+    </table></div></div>
+    <div class="terms">
+      <div><h3>${t("accTest")}</h3><p>${esc(L(r.test))}</p></div>
+      <div><h3>${t("ip")}</h3><p>${esc(L(IP_TERMS[r.ip]))}</p></div>
+      <div><h3>${t("pilot")}</h3><p>${esc(L(r.pilot))}</p></div>
+    </div>
+    ${proposalsBlock(r)}
+    <div><h3>${t("activity")}</h3><ul class="log">${r.log.slice().reverse().map(l => `<li><time>${fmtDate(l[0])}</time>${esc(L(LOG[l[1]]))}</li>`).join("")}</ul></div>`;
+}
+
+const specRow = i => `<div class="specrow">
+  <input id="sp${i}" aria-label="${t("param")} ${i + 1}" placeholder="${t("param")}">
+  <input id="st${i}" aria-label="${t("target")} ${i + 1}" placeholder="${t("targetPh")}">
+  <input id="sm${i}" aria-label="${t("method")} ${i + 1}" placeholder="${t("method")}"></div>`;
+
+function renderPost(){
+  $("panel").innerHTML = `
+    <div><span class="id">${t("newReq")}</span><h2>${t("postTitle")}</h2><p class="sub">${t("postIntro")}</p></div>
+    <form id="postForm">
+      <label>${t("fTitle")}<input id="pTitle" required placeholder="${t("fTitlePh")}"></label>
+      <div class="grid2">
+        <label>${t("fArea")}<select id="pArea">${AREAS.map((a,i) => `<option value="${i}">${L(a)}</option>`).join("")}</select></label>
+        <label>${t("fDeadline")}<input id="pDeadline" type="date" required value="2027-09-30"></label>
+      </div>
+      <label>${t("fSummary")}<textarea id="pSummary" required placeholder="${t("fSummaryPh")}"></textarea></label>
+      <div><h3>${t("spec")}</h3>
+        <div id="specRows">${[0,1,2].map(specRow).join("")}</div>
+        <button type="button" class="btn ghost" data-act="addspec">${t("addSpec")}</button>
+      </div>
+      <label>${t("accTest")}<input id="pTest" required placeholder="${t("fTestPh")}"></label>
+      <div class="grid2">
+        <label>${t("fFunding")}<input id="pFunding" type="number" min="0" step="50000" required value="800000"></label>
+        <label>${t("fReward")}<input id="pReward" type="number" min="0" step="50000" required value="250000"></label>
+      </div>
+      <label>${t("ip")}<select id="pIp">${IP_TERMS.map((x,i) => `<option value="${i}">${L(x)}</option>`).join("")}</select></label>
+      <label class="check"><input id="pAnon" type="checkbox"> ${t("fAnon")}</label>
+      <div class="btns"><button class="btn" type="submit">${t("publish")}</button><button type="button" class="btn ghost" data-act="cancel">${t("cancel")}</button></div>
+    </form>`;
+}
+
+function renderPropose(){
+  const r = cur();
+  $("panel").innerHTML = `
+    <div><bdi class="id">${r.id}</bdi><h2>${t("propFor",{t:esc(L(r.title))})}</h2>
+    <p class="sub">${t("propIntro",{f:sar(r.funding), r:sar(r.reward), d:fmtDate(r.deadline)})}</p></div>
+    <form id="propForm">
+      <label>${t("gName")}<input id="gName" required placeholder="${t("gNamePh")}"></label>
+      <label>${t("gApproach")}<textarea id="gApproach" required placeholder="${t("gApproachPh")}"></textarea></label>
+      <div class="grid2">
+        <label>${t("gMonths")}<input id="gMonths" type="number" min="1" max="36" required value="7"></label>
+        <label>${t("gBudget")}<input id="gBudget" type="number" min="0" step="10000" required value="${Math.round(r.funding * 0.9)}"></label>
+      </div>
+      <div class="btns"><button class="btn" type="submit">${t("submit")}</button><button type="button" class="btn ghost" data-act="cancel">${t("cancel")}</button></div>
+    </form>`;
+}
+
+function render(){
+  renderChrome(); renderStats(); renderList();
+  if (isCon()){
+    if (state.mode === "cpost") renderCPost();
+    else if (state.mode === "coffer") renderCOffer();
+    else renderCDetail();
+    return;
+  }
+  if (state.mode === "post") renderPost();
+  else if (state.mode === "propose") renderPropose();
+  else renderDetail();
+}
+
+document.addEventListener("click", e => {
+  const btn = e.target.closest("[data-act]"); if (!btn) return;
+  const act = btn.dataset.act, r = cur();
+  if (act === "lang"){
+    state.lang = state.lang === "ar" ? "en" : "ar";
+    try { localStorage.setItem("l2l-lang", state.lang); } catch (err) {}
+  }
+  else if (act === "role"){ state.role = btn.dataset.role; state.mode = "detail"; }
+  else if (act === "tab"){ state.tab = btn.dataset.tab; state.mode = "detail"; state.q = ""; state.fStatus = ""; $("q").value = ""; }
+  else if (act === "copen"){ state.csel = btn.dataset.id; state.mode = "detail"; }
+  else if (act === "newconsult"){ state.mode = "cpost"; }
+  else if (act === "makeoffer"){ state.mode = "coffer"; }
+  else if (act === "accept"){ const c = ccur(); c.offers[+btn.dataset.i].selected = true; c.status = 1; c.log.push([today(),"cagreed"]); toast("tAccepted"); }
+  else if (act === "complete"){ const c = ccur(); c.status = 2; c.log.push([today(),"cdone"]); toast("tCompleted"); }
+  else if (act === "open"){ state.sel = btn.dataset.id; state.mode = "detail"; }
+  else if (act === "newpost"){ state.mode = "post"; }
+  else if (act === "propose"){ state.mode = "propose"; }
+  else if (act === "cancel"){ state.mode = "detail"; }
+  else if (act === "addspec"){ const box = $("specRows"); box.insertAdjacentHTML("beforeend", specRow(box.children.length)); return; }
+  else if (act === "select"){ r.proposals[+btn.dataset.i].selected = true; r.status = 1; r.log.push([today(),"selected"]); toast("tSelected"); }
+  else if (act === "deliver"){ r.status = 2; r.log.push([today(),"testing"]); toast("tDelivered"); }
+  else if (act === "pass"){ r.status = 3; r.log.push([today(),"passed"]); toast("tPass"); }
+  else if (act === "fail"){ r.status = 1; r.log.push([today(),"failed"]); toast("tFail"); }
+  render();
+  if (["open","newpost","propose","copen","newconsult","makeoffer"].includes(act) && window.matchMedia("(max-width:900px)").matches)
+    $("panel").scrollIntoView({block:"start"});
+});
+
+document.addEventListener("submit", e => {
+  e.preventDefault();
+  if (e.target.id === "postForm"){
+    const tba = b("To be agreed","يُتفق عليه"), specs = [];
+    for (let i = 0; i < $("specRows").children.length; i++){
+      const p = $("sp" + i).value.trim(), tg = $("st" + i).value.trim(), m = $("sm" + i).value.trim();
+      if (p) specs.push([p, tg || tba, m || tba]);
+    }
+    if (!specs.length) specs.push([b("To be agreed with the selected group","يُتفق عليه مع الجهة المختارة"),"—","—"]);
+    const id = "R-2026-0" + (seq++), anon = $("pAnon").checked;
+    data.unshift({id, title:$("pTitle").value.trim(), area:+$("pArea").value, anon,
+      requester:anon ? b("Verified manufacturer","جهة مصنّعة موثّقة") : b("Your company","شركتك"),
+      status:0, posted:today(), deadline:$("pDeadline").value, funding:+$("pFunding").value || 0, reward:+$("pReward").value || 0, trl:[4,6],
+      summary:$("pSummary").value.trim(), specs, test:$("pTest").value.trim(), ip:+$("pIp").value,
+      pilot:b("To be agreed with the selected group.","يُتفق عليه مع الجهة المختارة."), proposals:[], log:[[today(),"pending"]]});
+    state.sel = id; state.mode = "detail"; state.q = ""; state.fStatus = ""; $("q").value = "";
+    toast("tPublished");
+  } else if (e.target.id === "cPostForm"){
+    const id = "C-2026-00" + (cseq++), anon = $("cAnon").checked;
+    consults.unshift({id, title:$("cTitle").value.trim(), area:+$("cArea").value, anon, status:0, posted:today(),
+      requester:anon ? b("Verified manufacturer","جهة مصنّعة موثّقة") : b("Your company","شركتك"),
+      question:$("cQuestion").value.trim(), format:+$("cFormat").value, offers:[], log:[[today(),"cposted"]]});
+    state.csel = id; state.mode = "detail"; state.q = ""; state.fStatus = ""; $("q").value = "";
+    toast("tCPublished");
+  } else if (e.target.id === "offerForm"){
+    const c = ccur();
+    c.offers.push({group:$("oName").value.trim(), note:$("oHelp").value.trim(), fee:+$("oFee").value || 0, mine:true});
+    c.log.push([today(),"coffer"]);
+    state.mode = "detail";
+    toast("tOffered");
+  } else if (e.target.id === "propForm"){
+    const r = cur();
+    r.proposals.push({group:$("gName").value.trim(), approach:$("gApproach").value.trim(), months:+$("gMonths").value || 1, budget:+$("gBudget").value || 0, mine:true});
+    r.log.push([today(),"newprop"]);
+    state.mode = "detail";
+    toast("tSubmitted");
+  }
+  render();
+});
+
+$("q").addEventListener("input", e => { state.q = e.target.value; renderList(); });
+$("fStatus").addEventListener("change", e => { state.fStatus = e.target.value; renderList(); });
+render();
+</script>
+</body>
+</html>
